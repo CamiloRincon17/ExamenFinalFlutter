@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segundoparcialflutter/models/user.dart';
 import 'package:segundoparcialflutter/providers/products_provider.dart';
@@ -61,61 +62,52 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     return const AuthState();
   }
 
-  // Login: intenta contra DummyJSON API primero; si falla, valida usuarios locales
-  Future<bool> login(String emailOrUsername, String password) async {
+  // Login: autentica exclusivamente contra la API de DummyJSON
+  Future<String?> login(String emailOrUsername, String password) async {
     final prev = state.value ?? const AuthState();
     state = AsyncData(prev.copyWith(isLoading: true));
 
     try {
-      // 1. Intenta login con DummyJSON Auth API
-      final apiResult =
-          await TokenService.loginWithApi(emailOrUsername, password);
+      try {
+        final apiResult =
+            await TokenService.loginWithApi(emailOrUsername, password);
 
-      if (apiResult != null) {
-        final apiToken = apiResult['accessToken']?.toString() ??
-            apiResult['token']?.toString() ?? '';
-        final firstName = apiResult['firstName']?.toString() ?? '';
-        final lastName = apiResult['lastName']?.toString() ?? '';
-        final fullName = (firstName.isNotEmpty || lastName.isNotEmpty)
-            ? '$firstName $lastName'.trim()
-            : apiResult['username']?.toString() ?? emailOrUsername;
-        final apiEmail = apiResult['email']?.toString() ?? emailOrUsername;
-        final avatar = apiResult['image']?.toString() ?? 'https://i.pravatar.cc/150?img=12';
+        if (apiResult != null) {
+          final apiToken = apiResult['accessToken']?.toString() ??
+              apiResult['token']?.toString() ?? '';
+          final firstName = apiResult['firstName']?.toString() ?? '';
+          final lastName = apiResult['lastName']?.toString() ?? '';
+          final fullName = (firstName.isNotEmpty || lastName.isNotEmpty)
+              ? '$firstName $lastName'.trim()
+              : apiResult['username']?.toString() ?? emailOrUsername;
+          final apiEmail = apiResult['email']?.toString() ?? emailOrUsername;
+          final avatar = apiResult['image']?.toString() ?? 'https://i.pravatar.cc/150?img=12';
 
-        final token = apiToken.isNotEmpty
-            ? apiToken
-            : TokenService.generateToken(apiEmail, name: fullName, avatarUrl: avatar);
+          final token = apiToken.isNotEmpty
+              ? apiToken
+              : TokenService.generateToken(apiEmail, name: fullName, avatarUrl: avatar);
 
-        await _tokenService.saveToken(token);
+          await _tokenService.saveToken(token);
 
-        final user = User(name: fullName, email: apiEmail, avatarUrl: avatar);
-        state = AsyncData(AuthState(
-          user: user,
-          token: token,
-          isLoading: false,
-        ));
-        return true;
-      }
-
-      // 2. Fallback: validar contra credenciales quemadas locales
-      final isValid = HardcodedData.validate(emailOrUsername, password);
-      if (isValid) {
-        final name = HardcodedData.getNameForEmail(emailOrUsername);
-        final token = TokenService.generateToken(emailOrUsername, name: name);
-        await _tokenService.saveToken(token);
-
-        final user = User(name: name, email: emailOrUsername);
-        state = AsyncData(AuthState(
-          user: user,
-          token: token,
-          isLoading: false,
-        ));
-        return true;
+          final user = User(name: fullName, email: apiEmail, avatarUrl: avatar);
+          state = AsyncData(AuthState(
+            user: user,
+            token: token,
+            isLoading: false,
+          ));
+          return null; // Login exitoso
+        }
+      } on DioException catch (dioErr) {
+        // Si no hay internet o hubo timeout de conexión
+        if (dioErr.type != DioExceptionType.badResponse) {
+          state = AsyncData(prev.copyWith(isLoading: false));
+          return 'No hay conexión a internet o el servidor no responde.';
+        }
       }
     } catch (_) {}
 
     state = AsyncData(prev.copyWith(isLoading: false));
-    return false;
+    return 'Credenciales incorrectas. Verifica tu usuario y contraseña.';
   }
 
   Future<void> logout() async {

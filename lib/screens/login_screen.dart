@@ -20,9 +20,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   void initState() {
     super.initState();
-    // Credenciales quemadas pre-cargadas (usuario 1 local)
-    _usernameController = TextEditingController(text: HardcodedData.email);
-    _passwordController = TextEditingController(text: HardcodedData.password);
+    _usernameController = TextEditingController();
+    _passwordController = TextEditingController();
   }
 
   @override
@@ -35,29 +34,35 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final success = await ref
+    final errorMessage = await ref
         .read(authProvider.notifier)
         .login(_usernameController.text.trim(), _passwordController.text.trim());
 
     if (!mounted) return;
 
-    if (success) {
+    if (errorMessage == null) {
       context.go(AppRoutes.home);
     } else {
+      final isNetworkError = errorMessage.toLowerCase().contains('internet') ||
+          errorMessage.toLowerCase().contains('conexión');
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           elevation: 6,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           backgroundColor: Colors.red.shade700,
-          content: const Row(
+          content: Row(
             children: [
-              Icon(Icons.error_outline, color: Colors.white),
-              SizedBox(width: 12),
+              Icon(
+                isNetworkError ? Icons.wifi_off_rounded : Icons.error_outline,
+                color: Colors.white,
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'Credenciales incorrectas.',
-                  style: TextStyle(fontWeight: FontWeight.w500),
+                  errorMessage,
+                  style: const TextStyle(fontWeight: FontWeight.w500),
                 ),
               ),
             ],
@@ -283,10 +288,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   ),
                                 ),
                               ),
-                              validator: (val) =>
-                                  val == null || val.trim().isEmpty
-                                      ? 'Ingrese su contraseña'
-                                      : null,
+                              validator: (val) {
+                                if (val == null || val.trim().isEmpty) {
+                                  return 'Ingrese su contraseña';
+                                }
+                                if (val.trim().length < 4) {
+                                  return 'La contraseña debe tener al menos 4 caracteres';
+                                }
+                                return null;
+                              },
                             ),
                             const SizedBox(height: 24),
                             // Botón de login

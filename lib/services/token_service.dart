@@ -11,32 +11,30 @@ class TokenService {
   // Login real contra DummyJSON Auth API (usa cliente Dio sin interceptor)
   static Future<Map<String, dynamic>?> loginWithApi(
       String username, String password) async {
-    try {
-      final dio = Dio(BaseOptions(
-        baseUrl: 'https://dummyjson.com',
-        connectTimeout: const Duration(seconds: 10),
-        receiveTimeout: const Duration(seconds: 10),
-      ));
+    final dio = Dio(BaseOptions(
+      baseUrl: 'https://dummyjson.com',
+      connectTimeout: const Duration(seconds: 4),
+      receiveTimeout: const Duration(seconds: 4),
+    ));
 
-      final response = await dio.post(
-        '/auth/login',
-        data: {
-          'username': username,
-          'password': password,
-          'expiresInMins': 10080,
-        },
-      );
+    final response = await dio.post(
+      '/auth/login',
+      data: {
+        'username': username,
+        'password': password,
+        'expiresInMins': 10080,
+      },
+    );
 
-      if (response.statusCode == 200 && response.data is Map<String, dynamic>) {
-        return response.data as Map<String, dynamic>;
-      }
-    } catch (_) {}
+    if (response.statusCode == 200 && response.data is Map<String, dynamic>) {
+      return response.data as Map<String, dynamic>;
+    }
     return null;
   }
 
-  // Genera un token JWT simulado (fallback para usuarios quemados locales)
+  // Genera un token JWT simulado
   static String generateToken(String email, {String? name, String? avatarUrl}) {
-    final displayName = name ?? HardcodedData.getNameForEmail(email);
+    final displayName = name ?? (email.contains('@') ? email.split('@').first : email);
     final payload = {
       'sub': email,
       'email': email,
