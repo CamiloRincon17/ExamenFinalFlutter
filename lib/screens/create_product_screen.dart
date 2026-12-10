@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:segundoparcialflutter/models/product.dart';
-import 'package:segundoparcialflutter/services/api_service.dart';
+import 'package:segundoparcialflutter/providers/products_provider.dart';
 
 class CreateProductScreen extends ConsumerStatefulWidget {
-  const CreateProductScreen({super.key});
+  final Product? productToEdit;
+
+  const CreateProductScreen({super.key, this.productToEdit});
 
   @override
   ConsumerState<CreateProductScreen> createState() =>
@@ -16,45 +18,48 @@ class _CreateProductScreenState extends ConsumerState<CreateProductScreen> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _priceController = TextEditingController();
+  final _quantityController = TextEditingController(text: '0');
   final _descController = TextEditingController();
-  // Imagen de muestra real de DummyJSON (Beauty / Mascara)
-  final _imageController = TextEditingController(
-    text:
-        'https://cdn.dummyjson.com/product-images/beauty/essence-mascara-lash-princess/thumbnail.webp',
-  );
+  final _imageController = TextEditingController();
 
-  // Categorías reales de DummyJSON
-  String _selectedCategory = 'smartphones';
+  String _selectedCategory = 'Motor';
   final List<String> _categories = [
-    'smartphones',
-    'laptops',
-    'fragrances',
-    'skincare',
-    'groceries',
-    'home-decoration',
-    'furniture',
-    'tops',
-    'womens-dresses',
-    'womens-shoes',
-    'mens-shirts',
-    'mens-shoes',
-    'mens-watches',
-    'womens-watches',
-    'womens-bags',
-    'womens-jewellery',
-    'sunglasses',
-    'automotive',
-    'motorcycle',
-    'lighting',
+    'Motor',
+    'Transmisión',
+    'Frenos',
+    'Suspensión',
+    'Sistema eléctrico',
+    'Llantas y neumáticos',
+    'Lubricantes y filtros',
+    'Carrocería',
+    'Accesorios',
+    'Otros',
   ];
 
   bool _isSaving = false;
-  ApiService get _apiService => ref.read(apiServiceProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    final product = widget.productToEdit;
+    if (product != null) {
+      _titleController.text = product.title;
+      _priceController.text = product.price.toStringAsFixed(2);
+      _quantityController.text = product.quantity.toString();
+      _descController.text = product.description;
+      _imageController.text = product.image;
+      if (!_categories.contains(product.category)) {
+        _categories.add(product.category);
+      }
+      _selectedCategory = product.category;
+    }
+  }
 
   @override
   void dispose() {
     _titleController.dispose();
     _priceController.dispose();
+    _quantityController.dispose();
     _descController.dispose();
     _imageController.dispose();
     super.dispose();
@@ -64,35 +69,38 @@ class _CreateProductScreenState extends ConsumerState<CreateProductScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isSaving = true);
 
-    final newProduct = Product(
+    final product = Product(
+      id: widget.productToEdit?.id,
       title: _titleController.text.trim(),
       price: double.tryParse(_priceController.text.trim()) ?? 0.0,
+      quantity: int.tryParse(_quantityController.text.trim()) ?? 0,
       description: _descController.text.trim(),
       category: _selectedCategory,
       image: _imageController.text.trim(),
     );
 
-    // createProduct ahora devuelve el Product creado (con id de DummyJSON)
-    final created = await _apiService.createProduct(newProduct);
+    final error = widget.productToEdit == null
+        ? await ref.read(productsProvider.notifier).createProduct(product)
+        : await ref.read(productsProvider.notifier).updateProduct(product);
 
     if (!mounted) return;
     setState(() => _isSaving = false);
 
-    if (created != null) {
+    if (error == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('¡Producto creado exitosamente!'),
+        SnackBar(
+          content: Text(
+            widget.productToEdit == null
+                ? 'Repuesto registrado exitosamente'
+                : 'Repuesto actualizado exitosamente',
+          ),
           backgroundColor: Colors.green,
         ),
       );
-      // Devuelve el Product para que HomeScreen lo agregue localmente
-      context.pop(created);
+      context.pop(product);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Error al crear el producto'),
-          backgroundColor: Colors.red,
-        ),
+        SnackBar(content: Text(error), backgroundColor: Colors.red),
       );
     }
   }
@@ -100,7 +108,13 @@ class _CreateProductScreenState extends ConsumerState<CreateProductScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Nuevo Producto')),
+      appBar: AppBar(
+        title: Text(
+          widget.productToEdit == null
+              ? 'Registrar Repuesto'
+              : 'Editar Repuesto',
+        ),
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Form(
@@ -111,27 +125,54 @@ class _CreateProductScreenState extends ConsumerState<CreateProductScreen> {
               TextFormField(
                 controller: _titleController,
                 decoration: const InputDecoration(
-                  labelText: 'Título del producto',
+                  labelText: 'Nombre del repuesto',
                   prefixIcon: Icon(Icons.title),
                   border: OutlineInputBorder(),
                 ),
-                validator: (val) =>
-                    val == null || val.trim().isEmpty ? 'Ingrese un título' : null,
+                validator: (val) => val == null || val.trim().isEmpty
+                    ? 'Ingrese el nombre del repuesto'
+                    : null,
               ),
               const SizedBox(height: 14),
               TextFormField(
                 controller: _priceController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: const InputDecoration(
-                  labelText: 'Precio (\$)',
+                  labelText: 'Precio de venta (\$)',
                   prefixIcon: Icon(Icons.attach_money),
                   border: OutlineInputBorder(),
                 ),
                 validator: (val) {
-                  if (val == null || val.trim().isEmpty) return 'Ingrese un precio';
+                  if (val == null || val.trim().isEmpty) {
+                    return 'Ingrese un precio';
+                  }
                   if (double.tryParse(val.trim()) == null) {
                     return 'Ingrese un número válido';
+                  }
+                  if (double.parse(val.trim()) < 0) {
+                    return 'El precio no puede ser negativo';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: _quantityController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Cantidad en existencia',
+                  prefixIcon: Icon(Icons.inventory_2_outlined),
+                  border: OutlineInputBorder(),
+                ),
+                validator: (val) {
+                  final quantity = int.tryParse(val?.trim() ?? '');
+                  if (quantity == null) {
+                    return 'Ingrese una cantidad entera';
+                  }
+                  if (quantity < 0) {
+                    return 'La cantidad no puede ser negativa';
                   }
                   return null;
                 },
@@ -140,7 +181,7 @@ class _CreateProductScreenState extends ConsumerState<CreateProductScreen> {
               DropdownButtonFormField<String>(
                 initialValue: _selectedCategory,
                 decoration: const InputDecoration(
-                  labelText: 'Categoría (DummyJSON)',
+                  labelText: 'Categoría',
                   prefixIcon: Icon(Icons.category),
                   border: OutlineInputBorder(),
                 ),
@@ -155,14 +196,10 @@ class _CreateProductScreenState extends ConsumerState<CreateProductScreen> {
               TextFormField(
                 controller: _imageController,
                 decoration: const InputDecoration(
-                  labelText: 'URL de Imagen',
+                  labelText: 'URL de imagen (opcional)',
                   prefixIcon: Icon(Icons.image),
                   border: OutlineInputBorder(),
                 ),
-                validator: (val) =>
-                    val == null || val.trim().isEmpty
-                        ? 'Ingrese una URL de imagen'
-                        : null,
               ),
               const SizedBox(height: 14),
               TextFormField(
@@ -173,10 +210,9 @@ class _CreateProductScreenState extends ConsumerState<CreateProductScreen> {
                   prefixIcon: Icon(Icons.description),
                   border: OutlineInputBorder(),
                 ),
-                validator: (val) =>
-                    val == null || val.trim().isEmpty
-                        ? 'Ingrese una descripción'
-                        : null,
+                validator: (val) => val == null || val.trim().isEmpty
+                    ? 'Ingrese una descripción'
+                    : null,
               ),
               const SizedBox(height: 24),
               ElevatedButton.icon(
@@ -192,7 +228,11 @@ class _CreateProductScreenState extends ConsumerState<CreateProductScreen> {
                       )
                     : const Icon(Icons.save),
                 label: Text(
-                  _isSaving ? 'Guardando...' : 'Crear Producto',
+                  _isSaving
+                      ? 'Guardando...'
+                      : (widget.productToEdit == null
+                            ? 'Registrar Repuesto'
+                            : 'Guardar Cambios'),
                   style: const TextStyle(fontSize: 16),
                 ),
               ),

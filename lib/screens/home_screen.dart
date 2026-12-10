@@ -88,15 +88,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 child: Container(
                   height: 180,
                   color: Colors.white,
-                  child: Image.network(
-                    product.image,
-                    fit: BoxFit.contain,
-                    errorBuilder: (context, error, stackTrace) => const Icon(
-                      Icons.image_not_supported,
-                      size: 60,
-                      color: Colors.grey,
-                    ),
-                  ),
+                  child: product.image.isEmpty
+                      ? const Icon(
+                          Icons.build_outlined,
+                          size: 60,
+                          color: Colors.grey,
+                        )
+                      : Image.network(
+                          product.image,
+                          fit: BoxFit.contain,
+                          errorBuilder: (context, error, stackTrace) =>
+                              const Icon(
+                                Icons.image_not_supported,
+                                size: 60,
+                                color: Colors.grey,
+                              ),
+                        ),
                 ),
               ),
               const SizedBox(height: 16),
@@ -113,8 +120,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 children: [
                   Chip(
                     label: Text(product.category),
-                    backgroundColor:
-                        Theme.of(ctx).colorScheme.primaryContainer,
+                    backgroundColor: Theme.of(ctx).colorScheme.primaryContainer,
                   ),
                   Text(
                     '\$${product.price.toStringAsFixed(2)}',
@@ -126,17 +132,60 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ],
               ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const Icon(Icons.inventory_2_outlined, size: 18),
+                  const SizedBox(width: 8),
+                  Text('Existencias: ${product.quantity}'),
+                ],
+              ),
               const SizedBox(height: 12),
               const Text(
                 'Descripción:',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
               ),
               const SizedBox(height: 4),
-              Text(product.description,
-                  style: const TextStyle(height: 1.4)),
+              Text(product.description, style: const TextStyle(height: 1.4)),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Future<void> _confirmDelete(Product product) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Eliminar repuesto'),
+        content: Text('¿Eliminar el repuesto "${product.title}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || product.id == null) return;
+
+    final error = await ref
+        .read(productsProvider.notifier)
+        .deleteProduct(product.id!);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(error ?? 'Repuesto eliminado'),
+        backgroundColor: error == null ? Colors.green : Colors.red,
       ),
     );
   }
@@ -150,40 +199,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Catálogo de Productos'),
+        title: const Text('Inventario de Repuestos'),
         actions: [
           IconButton(
             icon: Icon(isDarkMode ? Icons.light_mode : Icons.dark_mode),
             tooltip: isDarkMode ? 'Modo Claro' : 'Modo Oscuro',
-            onPressed: () =>
-                ref.read(themeProvider.notifier).toggleTheme(),
+            onPressed: () => ref.read(themeProvider.notifier).toggleTheme(),
           ),
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Recargar',
-            onPressed: () =>
-                ref.read(productsProvider.notifier).fetchInitial(),
+            onPressed: () => ref.read(productsProvider.notifier).fetchInitial(),
           ),
         ],
       ),
       drawer: const AppDrawer(),
       body: RefreshIndicator(
-        onRefresh: () =>
-            ref.read(productsProvider.notifier).fetchInitial(),
+        onRefresh: () => ref.read(productsProvider.notifier).fetchInitial(),
         child: _buildBody(context, productsState),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () async {
-          final created =
-              await context.push<Product>(AppRoutes.createProduct);
-          if (created != null) {
-            ref
-                .read(productsProvider.notifier)
-                .addProductLocally(created);
-          }
-        },
+        onPressed: () => context.push(AppRoutes.createProduct),
         icon: const Icon(Icons.add),
-        label: const Text('Nuevo'),
+        label: const Text('Registrar'),
       ),
     );
   }
@@ -225,11 +263,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 const Icon(Icons.cloud_off, size: 60, color: Colors.red),
                 const SizedBox(height: 12),
                 const Text(
-                  'Sin conexión o error al conectar con la API',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  'No se pudo cargar el inventario',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
@@ -238,10 +273,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   child: Text(
                     state.errorMessage!,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey,
-                    ),
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -264,7 +296,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         children: const [
           SizedBox(height: 200),
-          Center(child: Text('No hay productos disponibles.')),
+          Center(child: Text('Aún no hay repuestos registrados.')),
         ],
       );
     }
@@ -318,6 +350,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         return ProductCard(
           product: product,
           onTap: () => _showProductDetails(context, product),
+          onEdit: () => context.push(AppRoutes.editProduct, extra: product),
+          onDelete: () => _confirmDelete(product),
         );
       },
     );

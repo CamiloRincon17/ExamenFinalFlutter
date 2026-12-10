@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:segundoparcialflutter/models/product.dart';
 import 'package:segundoparcialflutter/providers/auth_provider.dart';
-import 'package:segundoparcialflutter/providers/products_provider.dart';
 import 'package:segundoparcialflutter/providers/theme_provider.dart';
 import 'package:segundoparcialflutter/router/app_router.dart';
 
@@ -46,33 +44,26 @@ class AppDrawer extends ConsumerWidget {
 
           ListTile(
             leading: const Icon(Icons.home),
-            title: const Text('Inicio / Productos'),
+            title: const Text('Inventario'),
             onTap: () {
               Navigator.of(context).pop();
               context.go(AppRoutes.home);
             },
           ),
 
-          // Crear producto: igual que el FAB, usa context.push<Product>
           ListTile(
-            leading: const Icon(Icons.add_shopping_cart),
-            title: const Text('Crear Producto'),
-            onTap: () async {
+            leading: const Icon(Icons.add_box_outlined),
+            title: const Text('Registrar repuesto'),
+            onTap: () {
               Navigator.of(context).pop();
-              final created =
-                  await context.push<Product>(AppRoutes.createProduct);
-              if (created != null) {
-                ref
-                    .read(productsProvider.notifier)
-                    .addProductLocally(created);
-              }
+              context.push(AppRoutes.createProduct);
             },
           ),
 
           ListTile(
             leading: const Icon(Icons.person),
             title: const Text('Perfil'),
-            subtitle: const Text('Ver datos y token seguro'),
+            subtitle: const Text('Ver datos de la cuenta'),
             trailing: const Icon(Icons.arrow_forward_ios, size: 14),
             onTap: () {
               Navigator.of(context).pop();
@@ -101,8 +92,7 @@ class AppDrawer extends ConsumerWidget {
             title: const Text('Tema'),
             subtitle: Text(isDarkMode ? 'Modo Oscuro' : 'Modo Claro'),
             value: isDarkMode,
-            onChanged: (_) =>
-                ref.read(themeProvider.notifier).toggleTheme(),
+            onChanged: (_) => ref.read(themeProvider.notifier).toggleTheme(),
           ),
 
           const Spacer(),
@@ -112,8 +102,7 @@ class AppDrawer extends ConsumerWidget {
             leading: const Icon(Icons.exit_to_app, color: Colors.red),
             title: const Text(
               'Cerrar Sesión',
-              style: TextStyle(
-                  color: Colors.red, fontWeight: FontWeight.w600),
+              style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600),
             ),
             onTap: () async {
               Navigator.of(context).pop();

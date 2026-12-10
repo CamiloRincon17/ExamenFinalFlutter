@@ -24,16 +24,15 @@ class ProfileScreen extends ConsumerWidget {
               children: [
                 CircleAvatar(
                   radius: 50,
-                  backgroundColor:
-                      Theme.of(context).colorScheme.primaryContainer,
+                  backgroundColor: Theme.of(
+                    context,
+                  ).colorScheme.primaryContainer,
                   child: Text(
                     userName.isNotEmpty ? userName[0].toUpperCase() : 'U',
                     style: TextStyle(
                       fontSize: 44,
                       fontWeight: FontWeight.bold,
-                      color: Theme.of(context)
-                          .colorScheme
-                          .onPrimaryContainer,
+                      color: Theme.of(context).colorScheme.onPrimaryContainer,
                     ),
                   ),
                 ),
@@ -41,21 +40,24 @@ class ProfileScreen extends ConsumerWidget {
                 Text(
                   userName,
                   style: const TextStyle(
-                      fontSize: 24, fontWeight: FontWeight.bold),
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   userEmail,
-                  style: TextStyle(
-                      fontSize: 14, color: Colors.grey.shade600),
+                  style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
                 ),
                 const SizedBox(height: 12),
                 Chip(
-                  avatar: const Icon(Icons.verified,
-                      size: 18, color: Colors.green),
+                  avatar: const Icon(
+                    Icons.verified,
+                    size: 18,
+                    color: Colors.green,
+                  ),
                   label: const Text('Sesión Activa'),
-                  backgroundColor:
-                      Colors.green.withValues(alpha: 0.15),
+                  backgroundColor: Colors.green.withValues(alpha: 0.15),
                   side: BorderSide.none,
                 ),
                 const SizedBox(height: 24),
@@ -64,7 +66,8 @@ class ProfileScreen extends ConsumerWidget {
                 Card(
                   elevation: 2,
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16)),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -73,21 +76,24 @@ class ProfileScreen extends ConsumerWidget {
                         const Text(
                           'Información de la Cuenta',
                           style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold),
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                         const Divider(height: 24),
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading:
-                              const CircleAvatar(child: Icon(Icons.person)),
+                          leading: const CircleAvatar(
+                            child: Icon(Icons.person),
+                          ),
                           title: const Text('Nombre Completo'),
                           subtitle: Text(userName),
                         ),
                         ListTile(
                           contentPadding: EdgeInsets.zero,
                           leading: const CircleAvatar(
-                              child: Icon(Icons.alternate_email)),
+                            child: Icon(Icons.alternate_email),
+                          ),
                           title: const Text('Correo / Usuario'),
                           subtitle: Text(userEmail),
                         ),

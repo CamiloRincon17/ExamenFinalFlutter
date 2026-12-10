@@ -1,42 +1,29 @@
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 import 'package:segundoparcialflutter/models/user.dart';
 import 'package:segundoparcialflutter/providers/products_provider.dart';
-import 'package:segundoparcialflutter/services/token_service.dart';
 
 export 'package:segundoparcialflutter/models/user.dart';
 
 // Estado de sesión
 class AuthState {
   final User? user;
-  final String? token;
   final bool isLoading;
 
-  const AuthState({
-    this.user,
-    this.token,
-    this.isLoading = false,
-  });
+  const AuthState({this.user, this.isLoading = false});
 
-  bool get isAuthenticated => user != null && token != null;
+  bool get isAuthenticated => user != null;
 
-  AuthState copyWith({
-    User? user,
-    String? token,
-    bool? isLoading,
-    bool clearUser = false,
-    bool clearToken = false,
-  }) {
+  AuthState copyWith({User? user, bool? isLoading, bool clearUser = false}) {
     return AuthState(
       user: clearUser ? null : (user ?? this.user),
-      token: clearToken ? null : (token ?? this.token),
       isLoading: isLoading ?? this.isLoading,
     );
   }
 }
 
 class AuthNotifier extends AsyncNotifier<AuthState> {
-  final _tokenService = TokenService();
+  supabase.SupabaseClient get _client => supabase.Supabase.instance.client;
 
   @override
   Future<AuthState> build() async {
@@ -44,79 +31,84 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   }
 
   Future<AuthState> _checkInitialAuth() async {
-    try {
-      final storedToken = await _tokenService.getToken();
-      if (storedToken != null && storedToken.isNotEmpty) {
-        final user = TokenService.getUserFromToken(storedToken);
-        if (user != null) {
-          return AuthState(
-            user: user,
-            token: storedToken,
-          );
-        } else {
-          // Token expirado o inválido: limpiarlo
-          await _tokenService.clearToken();
-        }
-      }
-    } catch (_) {}
-    return const AuthState();
+    final supabaseUser = _client.auth.currentUser;
+    if (supabaseUser == null) return const AuthState();
+    return AuthState(user: _userFromSupabase(supabaseUser));
   }
 
-  // Login: autentica exclusivamente contra la API de DummyJSON
-  Future<String?> login(String emailOrUsername, String password) async {
+  User _userFromSupabase(supabase.User supabaseUser) {
+    final metadata = supabaseUser.userMetadata ?? const {};
+    final name = metadata['full_name']?.toString().trim();
+    final avatar = metadata['avatar_url']?.toString();
+    return User(
+      name: name?.isNotEmpty == true
+          ? name!
+          : supabaseUser.email?.split('@').first ?? 'Usuario',
+      email: supabaseUser.email ?? '',
+      avatarUrl: avatar?.isNotEmpty == true
+          ? avatar!
+          : 'https://i.pravatar.cc/150?img=12',
+    );
+  }
+
+  Future<String?> login(String email, String password) async {
     final prev = state.value ?? const AuthState();
     state = AsyncData(prev.copyWith(isLoading: true));
 
     try {
-      try {
-        final apiResult =
-            await TokenService.loginWithApi(emailOrUsername, password);
-
-        if (apiResult != null) {
-          final apiToken = apiResult['accessToken']?.toString() ??
-              apiResult['token']?.toString() ?? '';
-          final firstName = apiResult['firstName']?.toString() ?? '';
-          final lastName = apiResult['lastName']?.toString() ?? '';
-          final fullName = (firstName.isNotEmpty || lastName.isNotEmpty)
-              ? '$firstName $lastName'.trim()
-              : apiResult['username']?.toString() ?? emailOrUsername;
-          final apiEmail = apiResult['email']?.toString() ?? emailOrUsername;
-          final avatar = apiResult['image']?.toString() ?? 'https://i.pravatar.cc/150?img=12';
-
-          final token = apiToken.isNotEmpty
-              ? apiToken
-              : TokenService.generateToken(apiEmail, name: fullName, avatarUrl: avatar);
-
-          await _tokenService.saveToken(token);
-
-          final user = User(name: fullName, email: apiEmail, avatarUrl: avatar);
-          state = AsyncData(AuthState(
-            user: user,
-            token: token,
-            isLoading: false,
-          ));
-          return null; // Login exitoso
-        }
-      } on DioException catch (dioErr) {
-        // Si no hay internet o hubo timeout de conexión
-        if (dioErr.type != DioExceptionType.badResponse) {
-          state = AsyncData(prev.copyWith(isLoading: false));
-          return 'No hay conexión a internet o el servidor no responde.';
-        }
+      final response = await _client.auth.signInWithPassword(
+        email: email,
+        password: password,
+      );
+      final supabaseUser = response.user;
+      if (supabaseUser == null) {
+        state = AsyncData(prev.copyWith(isLoading: false));
+        return 'No se pudo iniciar sesión.';
       }
-    } catch (_) {}
+      state = AsyncData(AuthState(user: _userFromSupabase(supabaseUser)));
+      return null;
+    } on supabase.AuthException catch (error) {
+      state = AsyncData(prev.copyWith(isLoading: false));
+      return error.message;
+    } catch (_) {
+      state = AsyncData(prev.copyWith(isLoading: false));
+      return 'No hay conexión a internet o el servidor no responde.';
+    }
+  }
 
-    state = AsyncData(prev.copyWith(isLoading: false));
-    return 'Credenciales incorrectas. Verifica tu usuario y contraseña.';
+  Future<String?> register(String name, String email, String password) async {
+    final prev = state.value ?? const AuthState();
+    state = AsyncData(prev.copyWith(isLoading: true));
+
+    try {
+      final response = await _client.auth.signUp(
+        email: email,
+        password: password,
+        data: {'full_name': name},
+      );
+      final supabaseUser = response.user;
+      if (response.session != null && supabaseUser != null) {
+        state = AsyncData(AuthState(user: _userFromSupabase(supabaseUser)));
+        return null;
+      }
+      state = AsyncData(prev.copyWith(isLoading: false));
+      return 'Revisa tu correo electrónico para confirmar la cuenta.';
+    } on supabase.AuthException catch (error) {
+      state = AsyncData(prev.copyWith(isLoading: false));
+      return error.message;
+    } catch (_) {
+      state = AsyncData(prev.copyWith(isLoading: false));
+      return 'No hay conexión a internet o el servidor no responde.';
+    }
   }
 
   Future<void> logout() async {
-    await _tokenService.clearToken();
-    // Reinicia el catálogo y elimina los productos creados localmente
+    await _client.auth.signOut();
     ref.invalidate(productsProvider);
     state = const AsyncData(AuthState());
   }
 }
 
-final authProvider =
-    AsyncNotifierProvider<AuthNotifier, AuthState>(AuthNotifier.new);
+final authProvider = AsyncNotifierProvider<AuthNotifier, AuthState>(
+  AuthNotifier.new,
+);

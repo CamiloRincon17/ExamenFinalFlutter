@@ -5,6 +5,7 @@ class Product {
   final String description;
   final String category;
   final String image;
+  final int quantity;
 
   Product({
     this.id,
@@ -13,36 +14,54 @@ class Product {
     required this.description,
     required this.category,
     required this.image,
+    this.quantity = 0,
   });
 
   factory Product.fromJson(Map<String, dynamic> json) {
-    String imageUrl = '';
-    if (json['thumbnail'] != null && json['thumbnail'].toString().isNotEmpty) {
-      imageUrl = json['thumbnail'].toString();
-    } else if (json['image'] != null && json['image'].toString().isNotEmpty) {
-      imageUrl = json['image'].toString();
-    } else if (json['images'] is List && (json['images'] as List).isNotEmpty) {
-      imageUrl = (json['images'] as List).first.toString();
-    }
+    final imageUrl =
+        (json['image_url'] ?? json['thumbnail'] ?? json['image'] ?? '')
+            .toString();
+    final idValue = json['id'];
 
     return Product(
-      id: json['id'] as int?,
+      id: idValue is int ? idValue : int.tryParse(idValue?.toString() ?? ''),
       title: json['title']?.toString() ?? '',
       price: (json['price'] as num?)?.toDouble() ?? 0.0,
       description: json['description']?.toString() ?? '',
       category: json['category']?.toString() ?? 'General',
       image: imageUrl,
+      quantity: (json['quantity'] as num?)?.toInt() ?? 0,
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-      if (id != null) 'id': id,
       'title': title,
       'price': price,
       'description': description,
       'category': category,
-      'thumbnail': image,
+      'image_url': image,
+      'quantity': quantity,
     };
+  }
+
+  Product copyWith({
+    int? id,
+    String? title,
+    double? price,
+    String? description,
+    String? category,
+    String? image,
+    int? quantity,
+  }) {
+    return Product(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      price: price ?? this.price,
+      description: description ?? this.description,
+      category: category ?? this.category,
+      image: image ?? this.image,
+      quantity: quantity ?? this.quantity,
+    );
   }
 }
