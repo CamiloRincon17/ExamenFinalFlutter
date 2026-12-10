@@ -1,14 +1,22 @@
-# segundoParcialFlutter
+# Inventario de Repuestos para Motocicletas
 
-Aplicación Flutter para el segundo parcial académico.
+Aplicación Flutter para administrar repuestos de motocicletas con autenticación y base de datos en Supabase.
 
-## Características
+## Funcionalidades
 
-- **Autenticación con Token Seguro**: Generación y almacenamiento de JWT utilizando exclusivamente `FlutterSecureStorage` bajo la clave `token`.
-- **Persistencia de Sesión**:
-  - Al recargar la página (F5) con el token guardado en el navegador, se mantiene la sesión en la pantalla de inicio.
-  - Al eliminar manualmente el token en DevTools y recargar, redirige automáticamente a la pantalla de Login.
-- **Catálogo de Productos**: Consumo de API (DummyJSON) con scroll infinito y paginación de 10 en 10.
-- **Efectos de Carga**: Placeholders tipo esqueleto (`Skeletonizer`) mientras se descargan los datos.
-- **Navegación Modular**: Arquitectura limpia con cada pantalla en su propio archivo (`HomeScreen`, `CreateProductScreen`, `ProfileScreen`, `AboutScreen`, `LoginScreen`).
-- **Tema Oscuro y Claro**: Alternador reactivo de tema con Riverpod.
+- Registro, inicio y cierre de sesión con Supabase Auth.
+- Persistencia automática de sesión.
+- Inventario por usuario protegido con Row Level Security (RLS).
+- Crear, consultar, editar y eliminar repuestos.
+- Registro de precio, categoría, descripción, imagen opcional y cantidad en existencia.
+- Paginación y scroll infinito.
+- Temas claro y oscuro.
+
+## Configuración
+
+1. Reemplaza la URL y la clave pública de Supabase en `lib/config/supabase_config.dart`.
+2. Ejecuta el contenido de `supabase_setup.sql` desde **SQL Editor** en tu proyecto Supabase. Se puede ejecutar de nuevo para aplicar cambios de esquema y políticas.
+3. Desde la app, crea una cuenta o inicia sesión.
+4. Ejecuta `flutter pub get` y luego `flutter run`.
+
+La tabla de base de datos se llama `public.products` por compatibilidad con la migración existente; sus registros representan repuestos de motocicleta.

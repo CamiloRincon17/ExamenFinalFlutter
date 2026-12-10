@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segundoparcialflutter/models/product.dart';
-import 'package:segundoparcialflutter/services/api_service.dart';
+import 'package:segundoparcialflutter/services/supabase_products_service.dart';
 
 class ProductsState {
   final List<Product> products;
@@ -44,14 +44,14 @@ class ProductsState {
 
 class ProductsNotifier extends Notifier<ProductsState> {
   static const int _pageSize = 10;
-  ApiService get _api => ref.read(apiServiceProvider);
+  SupabaseProductsService get _service =>
+      ref.read(supabaseProductsServiceProvider);
 
-  // Contador exclusivo para la API (no se altera al agregar productos locales)
-  int _apiSkip = 0;
+  int _offset = 0;
 
   @override
   ProductsState build() {
-    _apiSkip = 0;
+    _offset = 0;
     Future.microtask(fetchInitial);
     return const ProductsState(isLoading: true);
   }
@@ -63,15 +63,15 @@ class ProductsNotifier extends Notifier<ProductsState> {
       clearLoadMoreError: true,
     );
     try {
-      final items = await _api.getProducts(limit: _pageSize, skip: 0);
-      _apiSkip = items.length;
+      final items = await _service.getProducts(limit: _pageSize, skip: 0);
+      _offset = items.length;
       state = ProductsState(
         products: items,
         isLoading: false,
         hasMore: items.length >= _pageSize,
       );
     } catch (e) {
-      _apiSkip = 0;
+      _offset = 0;
       state = ProductsState(
         isLoading: false,
         errorMessage: e.toString().replaceFirst('Exception: ', ''),
@@ -85,26 +85,69 @@ class ProductsNotifier extends Notifier<ProductsState> {
 
     state = state.copyWith(isLoadingMore: true, clearLoadMoreError: true);
     try {
-      final items = await _api.getProducts(limit: _pageSize, skip: _apiSkip);
-      _apiSkip += items.length;
+      final items = await _service.getProducts(limit: _pageSize, skip: _offset);
+      _offset += items.length;
       state = state.copyWith(
         products: [...state.products, ...items],
         isLoadingMore: false,
         hasMore: items.length >= _pageSize,
       );
     } catch (_) {
-      state = state.copyWith(
-        isLoadingMore: false,
-        hasLoadMoreError: true,
-      );
+      state = state.copyWith(isLoadingMore: false, hasLoadMoreError: true);
     }
   }
 
-  // Agrega el producto nuevo creado al inicio sin desfasar el skip de la API
-  void addProductLocally(Product product) {
-    state = state.copyWith(products: [product, ...state.products]);
+  Future<String?> createProduct(Product product) async {
+    try {
+      final created = await _service.createProduct(product);
+      _offset++;
+      state = state.copyWith(
+        products: [created, ...state.products],
+        clearError: true,
+      );
+      return null;
+    } catch (error) {
+      return 'No se pudo registrar el repuesto: ${_errorMessage(error)}';
+    }
   }
+
+  Future<String?> updateProduct(Product product) async {
+    if (product.id == null) return 'El repuesto no tiene un ID válido.';
+    try {
+      final updated = await _service.updateProduct(product);
+      state = state.copyWith(
+        products: [
+          for (final item in state.products)
+            item.id == updated.id ? updated : item,
+        ],
+        clearError: true,
+      );
+      return null;
+    } catch (error) {
+      return 'No se pudo actualizar el repuesto: ${_errorMessage(error)}';
+    }
+  }
+
+  Future<String?> deleteProduct(int id) async {
+    try {
+      await _service.deleteProduct(id);
+      if (state.products.any((item) => item.id == id) && _offset > 0) {
+        _offset--;
+      }
+      state = state.copyWith(
+        products: state.products.where((item) => item.id != id).toList(),
+        clearError: true,
+      );
+      return null;
+    } catch (error) {
+      return 'No se pudo eliminar el repuesto: ${_errorMessage(error)}';
+    }
+  }
+
+  String _errorMessage(Object error) =>
+      error.toString().replaceFirst('Exception: ', '');
 }
 
-final productsProvider =
-    NotifierProvider<ProductsNotifier, ProductsState>(ProductsNotifier.new);
+final productsProvider = NotifierProvider<ProductsNotifier, ProductsState>(
+  ProductsNotifier.new,
+);

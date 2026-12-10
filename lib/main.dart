@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:segundoparcialflutter/config/supabase_config.dart';
 import 'package:segundoparcialflutter/providers/theme_provider.dart';
 import 'package:segundoparcialflutter/router/app_router.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Supabase.initialize(
+    url: SupabaseConfig.url,
+    publishableKey: SupabaseConfig.publishableKey,
+  );
   runApp(const ProviderScope(child: MainApp()));
 }
 
@@ -17,7 +23,7 @@ class MainApp extends ConsumerWidget {
     final router = ref.watch(routerProvider);
 
     return MaterialApp.router(
-      title: 'App Segundo Parcial',
+      title: 'Inventario de Repuestos',
       debugShowCheckedModeBanner: false,
       routerConfig: router,
       themeMode: isDarkMode ? ThemeMode.dark : ThemeMode.light,

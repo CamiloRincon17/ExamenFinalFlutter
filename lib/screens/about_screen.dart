@@ -6,9 +6,7 @@ class AboutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Acerca de la App'),
-      ),
+      appBar: AppBar(title: const Text('Acerca de la App')),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 600),
@@ -32,18 +30,15 @@ class AboutScreen extends StatelessWidget {
                     ],
                   ),
                   child: Icon(
-                    Icons.shopping_bag_outlined,
+                    Icons.two_wheeler_outlined,
                     size: 46,
                     color: Theme.of(context).colorScheme.primary,
                   ),
                 ),
                 const SizedBox(height: 16),
                 const Text(
-                  'Mi Tienda App',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  'Inventario de Repuestos',
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 4),
                 const Text(
@@ -72,7 +67,7 @@ class AboutScreen extends StatelessWidget {
                         ),
                         SizedBox(height: 8),
                         Text(
-                          'Aplicación móvil y web desarrollada en Flutter con arquitectura limpia y modular, diseñada para la consulta, gestión y paginación de productos consumiendo la API de DummyJSON.',
+                          'Aplicación para registrar repuestos de motocicleta, consultar existencias, actualizar precios y controlar el inventario con Supabase.',
                           style: TextStyle(height: 1.4, fontSize: 14),
                         ),
                       ],
@@ -102,26 +97,20 @@ class AboutScreen extends StatelessWidget {
                         const Divider(height: 20),
                         _buildFeatureRow(
                           Icons.lock_outline,
-                          'FlutterSecureStorage',
-                          'Almacenamiento seguro cifrado bajo la clave FlutterSecureStorage.token.',
-                        ),
-                        const SizedBox(height: 12),
-                        _buildFeatureRow(
-                          Icons.route_outlined,
-                          'GoRouter',
-                          'Navegación declarativa con guards y redirección según estado de sesión.',
+                          'Supabase Auth',
+                          'Inicio de sesión, registro y persistencia de sesión.',
                         ),
                         const SizedBox(height: 12),
                         _buildFeatureRow(
                           Icons.brightness_6_outlined,
                           'Flutter Riverpod',
-                          'Gestor de estado reactivo para cambio fluido de temas (Claro y Oscuro).',
+                          'Gestión reactiva del estado de inventario y temas.',
                         ),
                         const SizedBox(height: 12),
                         _buildFeatureRow(
                           Icons.sync_alt,
-                          'Scroll Infinito y Paginación',
-                          'Consumo de API con carga progresiva de 10 en 10 productos.',
+                          'Inventario CRUD',
+                          'Registro, consulta, edición y eliminación de repuestos con control de existencias.',
                         ),
                         const SizedBox(height: 12),
                         _buildFeatureRow(
@@ -141,7 +130,11 @@ class AboutScreen extends StatelessWidget {
     );
   }
 
-  static Widget _buildFeatureRow(IconData icon, String title, String description) {
+  static Widget _buildFeatureRow(
+    IconData icon,
+    String title,
+    String description,
+  ) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -157,12 +150,19 @@ class AboutScreen extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
               ),
               const SizedBox(height: 2),
               Text(
                 description,
-                style: const TextStyle(fontSize: 12, color: Colors.grey, height: 1.3),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Colors.grey,
+                  height: 1.3,
+                ),
               ),
             ],
           ),
@@ -171,4 +171,3 @@ class AboutScreen extends StatelessWidget {
     );
   }
 }
-

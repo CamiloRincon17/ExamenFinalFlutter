@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:segundoparcialflutter/providers/auth_provider.dart';
+import 'package:segundoparcialflutter/models/product.dart';
 import 'package:segundoparcialflutter/screens/about_screen.dart';
 import 'package:segundoparcialflutter/screens/create_product_screen.dart';
 import 'package:segundoparcialflutter/screens/home_screen.dart';
@@ -14,6 +15,7 @@ class AppRoutes {
   static const String login = '/login';
   static const String home = '/home';
   static const String createProduct = '/create-product';
+  static const String editProduct = '/edit-product';
   static const String profile = '/profile';
   static const String about = '/about';
 }
@@ -34,7 +36,9 @@ class RouterNotifier extends ChangeNotifier {
 
     // Mientras se verifica el token inicial, mantenerse en /splash
     if (authAsync.isLoading) {
-      return state.matchedLocation == AppRoutes.splash ? null : AppRoutes.splash;
+      return state.matchedLocation == AppRoutes.splash
+          ? null
+          : AppRoutes.splash;
     }
 
     final isLoggedIn = authAsync.value?.isAuthenticated ?? false;
@@ -55,8 +59,9 @@ class RouterNotifier extends ChangeNotifier {
   }
 }
 
-final routerNotifierProvider =
-    Provider<RouterNotifier>((ref) => RouterNotifier(ref));
+final routerNotifierProvider = Provider<RouterNotifier>(
+  (ref) => RouterNotifier(ref),
+);
 
 // El router se instancia una sola vez y no se destruye en cada cambio de estado
 final routerProvider = Provider<GoRouter>((ref) {
@@ -88,6 +93,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const CreateProductScreen(),
       ),
       GoRoute(
+        path: AppRoutes.editProduct,
+        name: 'edit_product',
+        builder: (context, state) =>
+            CreateProductScreen(productToEdit: state.extra as Product?),
+      ),
+      GoRoute(
         path: AppRoutes.profile,
         name: 'profile',
         builder: (context, state) => const ProfileScreen(),
@@ -98,8 +109,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const AboutScreen(),
       ),
     ],
-    errorBuilder: (context, state) => Scaffold(
-      body: Center(child: Text('Ruta no encontrada: ${state.uri}')),
-    ),
+    errorBuilder: (context, state) =>
+        Scaffold(body: Center(child: Text('Ruta no encontrada: ${state.uri}'))),
   );
 });

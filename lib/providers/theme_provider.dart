@@ -10,4 +10,3 @@ class ThemeNotifier extends Notifier<bool> {
 }
 
 final themeProvider = NotifierProvider<ThemeNotifier, bool>(ThemeNotifier.new);
-
