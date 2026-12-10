@@ -42,8 +42,12 @@ class RouterNotifier extends ChangeNotifier {
     }
 
     final isLoggedIn = authAsync.value?.isAuthenticated ?? false;
+    final isAdmin = authAsync.value?.isAdmin ?? false;
     final isLoggingIn = state.matchedLocation == AppRoutes.login;
     final isSplash = state.matchedLocation == AppRoutes.splash;
+    final isAdminOnlyRoute =
+        state.matchedLocation == AppRoutes.createProduct ||
+        state.matchedLocation == AppRoutes.editProduct;
 
     // Si no tiene sesión activa, redirigir a login
     if (!isLoggedIn) {
@@ -52,6 +56,11 @@ class RouterNotifier extends ChangeNotifier {
 
     // Si ya tiene sesión activa y está en login o splash, llevar a home
     if (isLoggingIn || isSplash) {
+      return AppRoutes.home;
+    }
+
+    // Solo el rol admin puede crear o editar repuestos
+    if (isAdminOnlyRoute && !isAdmin) {
       return AppRoutes.home;
     }
 

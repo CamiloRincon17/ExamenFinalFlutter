@@ -16,14 +16,45 @@ class AppDrawer extends ConsumerWidget {
 
     final userName = user?.name ?? 'Invitado';
     final userEmail = user?.email ?? 'invitado@ejemplo.com';
+    final isAdmin = user?.isAdmin ?? false;
+    final roleLabel = user?.role.label ?? 'Usuario';
 
     return Drawer(
       child: Column(
         children: [
           UserAccountsDrawerHeader(
-            accountName: Text(
-              userName,
-              style: const TextStyle(fontWeight: FontWeight.bold),
+            accountName: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    userName,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isAdmin
+                        ? Colors.amber.shade600
+                        : Colors.white.withValues(alpha: 0.22),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    roleLabel.toUpperCase(),
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.5,
+                      color: isAdmin ? Colors.black87 : Colors.white,
+                    ),
+                  ),
+                ),
+              ],
             ),
             accountEmail: Text(userEmail),
             currentAccountPicture: CircleAvatar(
@@ -51,14 +82,15 @@ class AppDrawer extends ConsumerWidget {
             },
           ),
 
-          ListTile(
-            leading: const Icon(Icons.add_box_outlined),
-            title: const Text('Registrar repuesto'),
-            onTap: () {
-              Navigator.of(context).pop();
-              context.push(AppRoutes.createProduct);
-            },
-          ),
+          if (isAdmin)
+            ListTile(
+              leading: const Icon(Icons.add_box_outlined),
+              title: const Text('Registrar repuesto'),
+              onTap: () {
+                Navigator.of(context).pop();
+                context.push(AppRoutes.createProduct);
+              },
+            ),
 
           ListTile(
             leading: const Icon(Icons.person),

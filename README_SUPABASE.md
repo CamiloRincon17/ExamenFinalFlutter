@@ -9,6 +9,7 @@ La app usa Supabase Auth para las cuentas y PostgreSQL para guardar el inventari
 3. En el mismo proyecto, abre **SQL Editor → New query**.
 4. Copia y ejecuta todo el archivo [`supabase_setup.sql`](supabase_setup.sql). El script crea `public.products`, añade la columna `quantity` si la tabla ya existía, configura RLS y concede a `authenticated` los permisos SQL necesarios. Es seguro volverlo a ejecutar.
 5. Comprueba en **Table Editor** que existe `public.products`.
+6. Si quieres cargar productos de ejemplo, ejecuta otra vez [`supabase_setup.sql`](supabase_setup.sql) después de crear al menos una cuenta. El bloque final agrega 10 repuestos con precio, descripción, categoría, cantidad e imagen a cada usuario existente. No duplica productos con el mismo nombre.
 
 Si acabas de aplicar cambios de esquema y PostgREST sigue sin reconocer una columna o tabla, ejecuta:
 

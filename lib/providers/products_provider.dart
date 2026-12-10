@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:segundoparcialflutter/models/product.dart';
+import 'package:segundoparcialflutter/providers/auth_provider.dart';
 import 'package:segundoparcialflutter/services/supabase_products_service.dart';
 
 class ProductsState {
@@ -52,11 +54,22 @@ class ProductsNotifier extends Notifier<ProductsState> {
   @override
   ProductsState build() {
     _offset = 0;
+    final isAuthenticated = ref.watch(
+      authProvider.select((async) => async.value?.isAuthenticated ?? false),
+    );
+    if (!isAuthenticated) {
+      return const ProductsState(isLoading: false, hasMore: false);
+    }
     Future.microtask(fetchInitial);
     return const ProductsState(isLoading: true);
   }
 
   Future<void> fetchInitial() async {
+    if (Supabase.instance.client.auth.currentSession == null) {
+      state = const ProductsState(isLoading: false, hasMore: false);
+      return;
+    }
+
     state = state.copyWith(
       isLoading: true,
       clearError: true,
@@ -74,14 +87,19 @@ class ProductsNotifier extends Notifier<ProductsState> {
       _offset = 0;
       state = ProductsState(
         isLoading: false,
-        errorMessage: e.toString().replaceFirst('Exception: ', ''),
+        errorMessage: _errorMessage(e),
         hasMore: false,
       );
     }
   }
 
   Future<void> fetchMore() async {
-    if (state.isLoadingMore || !state.hasMore || state.isLoading) return;
+    if (state.isLoadingMore ||
+        !state.hasMore ||
+        state.isLoading ||
+        Supabase.instance.client.auth.currentSession == null) {
+      return;
+    }
 
     state = state.copyWith(isLoadingMore: true, clearLoadMoreError: true);
     try {
@@ -144,8 +162,15 @@ class ProductsNotifier extends Notifier<ProductsState> {
     }
   }
 
-  String _errorMessage(Object error) =>
-      error.toString().replaceFirst('Exception: ', '');
+  String _errorMessage(Object error) {
+    if (error is PostgrestException) {
+      if (error.code == '42501') {
+        return 'Permiso denegado en Supabase para la tabla products (código 42501). Ejecuta los permisos GRANT y políticas RLS en el SQL Editor.';
+      }
+      return error.message;
+    }
+    return error.toString().replaceFirst('Exception: ', '');
+  }
 }
 
 final productsProvider = NotifierProvider<ProductsNotifier, ProductsState>(
